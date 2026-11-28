@@ -1,14 +1,29 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
-import SunflowerShower from '@/components/SunflowerShower';
+import Image from 'next/image';
+import confetti from 'canvas-confetti';
 
 interface FinalSceneProps {
   onInViewChange: (inView: boolean) => void;
   onPlayWhatsAppAudio?: () => void;
 }
+
+interface VisualizerBar {
+  id: number;
+  heights: number[];
+  duration: number;
+  delay: number;
+}
+
+const DEFAULT_BARS: VisualizerBar[] = Array.from({ length: 10 }, (_, idx) => ({
+  id: idx,
+  heights: [24, 68, 38, 86, 44, 72, 24],
+  duration: 0.9 + (idx % 4) * 0.14,
+  delay: idx * 0.06,
+}));
 
 export default function FinalScene({ onInViewChange, onPlayWhatsAppAudio }: FinalSceneProps) {
   const [ref, inView] = useInView({
@@ -17,180 +32,261 @@ export default function FinalScene({ onInViewChange, onPlayWhatsAppAudio }: Fina
   });
 
   const [stage, setStage] = useState(0);
-  const [sunflowerActive, setSunflowerActive] = useState(false);
+  const [bars, setBars] = useState<VisualizerBar[]>(DEFAULT_BARS);
+
+  const hasTriggeredRef = useRef(false);
+  const onInViewChangeRef = useRef(onInViewChange);
+  const onPlayAudioRef = useRef(onPlayWhatsAppAudio);
 
   useEffect(() => {
-    if (inView) {
-      onInViewChange(true);
-      onPlayWhatsAppAudio?.();
-      setSunflowerActive(true);
-      setStage(2); // Immediately show the magnificent 3D I LOVE YOU with entrance animation!
+    onInViewChangeRef.current = onInViewChange;
+    onPlayAudioRef.current = onPlayWhatsAppAudio;
+  }, [onInViewChange, onPlayWhatsAppAudio]);
 
-      const t3 = setTimeout(() => setStage(3), 1200); // Signature & WhatsApp song badge
-
-      return () => {
-        clearTimeout(t3);
+  // Generate organic randomized bar height sequences on client mount
+  useEffect(() => {
+    const generated: VisualizerBar[] = Array.from({ length: 10 }, (_, idx) => {
+      const start = Math.round(18 + Math.random() * 20);
+      return {
+        id: idx,
+        heights: [
+          start,
+          Math.round(55 + Math.random() * 45),
+          Math.round(25 + Math.random() * 35),
+          Math.round(65 + Math.random() * 35),
+          Math.round(22 + Math.random() * 40),
+          Math.round(50 + Math.random() * 48),
+          start,
+        ],
+        duration: 0.75 + Math.random() * 0.65,
+        delay: Math.random() * 0.35,
       };
-    }
-  }, [inView, onInViewChange, onPlayWhatsAppAudio]);
+    });
+    setBars(generated);
+  }, []);
+
+  const triggerFinaleConfetti = useCallback(() => {
+    const palette = ['#D4AF37', '#FFB347', '#B76E79', '#F4A0A0', '#F5F2E8'];
+
+    confetti({
+      particleCount: 90,
+      spread: 100,
+      origin: { y: 0.55 },
+      colors: palette,
+      disableForReducedMotion: true,
+    });
+
+    setTimeout(() => {
+      confetti({
+        particleCount: 55,
+        angle: 60,
+        spread: 65,
+        origin: { x: 0.05, y: 0.65 },
+        colors: palette,
+        disableForReducedMotion: true,
+      });
+      confetti({
+        particleCount: 55,
+        angle: 120,
+        spread: 65,
+        origin: { x: 0.95, y: 0.65 },
+        colors: palette,
+        disableForReducedMotion: true,
+      });
+    }, 300);
+  }, []);
+
+  useEffect(() => {
+    if (!inView || hasTriggeredRef.current) return;
+    hasTriggeredRef.current = true;
+
+    onInViewChangeRef.current(true);
+    onPlayAudioRef.current?.();
+    setStage(2);
+    triggerFinaleConfetti();
+
+    const t3 = setTimeout(() => setStage(3), 1000);
+    return () => clearTimeout(t3);
+  }, [inView, triggerFinaleConfetti]);
+
+  const handleAudioReplay = () => {
+    onPlayWhatsAppAudio?.();
+    triggerFinaleConfetti();
+  };
 
   return (
     <div
       ref={ref}
       id="final-scene"
-      className="relative min-h-screen flex flex-col justify-center items-center px-4 sm:px-6 bg-gradient-to-b from-deepBlack via-[#1a0812] to-[#0a0307] text-center select-none overflow-hidden py-24 sm:py-32"
+      className="relative min-h-screen flex flex-col justify-center items-center px-4 sm:px-6 bg-gradient-to-b from-[#141414] via-[#1c0c13] to-[#0a0407] text-center select-none overflow-hidden py-24 sm:py-32"
     >
-      {/* 3D Sunflower Shower Active */}
-      <SunflowerShower active={sunflowerActive} />
+      {/* Nocturne & Amber + Rose Gold Atmospheric Lighting (No Sunflower Rain) */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(183,110,121,0.18),rgba(212,175,55,0.06),transparent_70%)] pointer-events-none z-0 blur-3xl" />
+      <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[820px] h-[420px] bg-[#B76E79]/15 blur-[150px] pointer-events-none rounded-full" />
 
-      {/* Atmospheric lighting glows */}
-      <div className="absolute inset-0 bg-radial-gradient from-pink-500/15 via-rose-500/5 to-transparent pointer-events-none z-0 blur-3xl" />
-      <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-rose-500/10 blur-[140px] pointer-events-none rounded-full" />
-
-      {/* Main Closing Container */}
-      <div className="relative z-10 max-w-4xl mx-auto space-y-8 sm:space-y-12 w-full">
-        
-        {/* Stage 1: Soft build-up */}
-        <AnimatePresence>
-          {stage >= 1 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 0.9, y: 0 }}
-              transition={{ duration: 1.5, ease: 'easeOut' }}
-              className="space-y-3 px-2"
-            >
-              <span className="font-playfair text-xs sm:text-sm tracking-[0.35em] uppercase text-rose-300 font-semibold block">
-                The Final Confession • Straight From My Heart
-              </span>
-              <p className="font-cormorant text-2xl sm:text-3xl md:text-4xl text-softIvory/90 italic leading-relaxed">
-                &quot;Out of eight billion people in this universe,
-                <br className="hidden sm:inline" />
-                my heart will forever beat for only one.&quot;
-              </p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Stage 2: THE GRAND 3D ANIMATED BIG PINK "I LOVE YOU" */}
+      {/* Main Closing Showcase */}
+      <div className="relative z-10 max-w-5xl mx-auto space-y-10 sm:space-y-12 w-full">
+        {/* Stage 2: Her Best Photo + Highlighted Shayari Showcase */}
         <AnimatePresence>
           {stage >= 2 && (
             <motion.div
-              initial={{ opacity: 0, scale: 0.7, y: 40 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ type: 'spring', damping: 18, stiffness: 120 }}
-              className="relative my-6 sm:my-10 flex flex-col items-center justify-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.7, ease: 'easeOut' }}
+              className="relative flex flex-col items-center justify-center space-y-8"
             >
-              {/* Pulsing neon pink glow ring */}
-              <motion.div
-                animate={{ scale: [1, 1.25, 1], opacity: [0.35, 0.75, 0.35] }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute w-[300px] sm:w-[500px] md:w-[700px] h-[160px] sm:h-[240px] rounded-full bg-gradient-to-r from-pink-500/30 via-rose-500/40 to-pink-500/30 blur-3xl -z-10"
+              {/* Subtle Static Ambient Glow */}
+              <div
+                className="absolute w-[320px] sm:w-[580px] md:w-[760px] h-[240px] sm:h-[320px] rounded-full bg-gradient-to-r from-[#B76E79]/15 via-[#F4A0A0]/10 to-[#D4AF37]/15 blur-3xl -z-10 pointer-events-none"
               />
 
-              {/* 3D Big Pink "I LOVE YOU" */}
-              <motion.h1
-                animate={{
-                  scale: [1, 1.03, 1],
-                  rotateZ: [0, 0.5, -0.5, 0],
-                }}
-                transition={{
-                  duration: 3,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                }}
-                className="font-playfair font-black text-6xl sm:text-8xl md:text-9xl lg:text-[10rem] tracking-tight leading-none select-none text-transparent bg-clip-text bg-gradient-to-br from-pink-300 via-rose-400 to-pink-500 drop-shadow-[0_15px_30px_rgba(244,114,182,0.95)] drop-shadow-[0_0_50px_rgba(236,72,153,0.8)] filter"
-                style={{
-                  textShadow: '0 8px 1px #9d174d, 0 16px 20px rgba(0,0,0,0.8), 0 0 30px rgba(244,114,182,0.8)',
-                }}
-              >
-                I LOVE YOU
-              </motion.h1>
-
-              {/* Big Pink Name: DHANSHREE 🕊️ */}
-              <motion.h2
-                animate={{
-                  scale: [1, 1.02, 1],
-                }}
-                transition={{
-                  duration: 2.6,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                  delay: 0.4,
-                }}
-                className="font-playfair font-black text-4xl sm:text-6xl md:text-7xl lg:text-8xl tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-rose-200 via-pink-300 to-rose-400 drop-shadow-[0_10px_25px_rgba(244,160,160,0.9)] mt-2 sm:mt-4 flex items-center gap-3 sm:gap-6 justify-center"
-                style={{
-                  textShadow: '0 6px 1px #831843, 0 12px 18px rgba(0,0,0,0.8), 0 0 25px rgba(244,160,160,0.8)',
-                }}
-              >
-                <span>DHANSHREE</span>
-                <span className="text-3xl sm:text-5xl md:text-6xl">🕊️❤️</span>
-              </motion.h2>
-
-              <div className="mt-4 sm:mt-6 inline-flex items-center gap-2 glass px-5 py-1.5 rounded-full border border-pink-400/40 bg-pink-500/10 shadow-lg">
-                <span className="text-sm">🌻</span>
-                <span className="font-playfair text-xs sm:text-sm tracking-[0.25em] uppercase text-pink-200">
-                  To My Dove • Today, Tomorrow & For Eternity
+              {/* Eyebrow */}
+              <div className="space-y-2">
+                <span className="font-playfair text-xs sm:text-sm tracking-[0.28em] uppercase text-[#F4A0A0] font-semibold block">
+                  A Thought Kept For Last • For Pragya ✨
                 </span>
-                <span className="text-sm">🌻</span>
+                <h2 className="font-playfair font-bold text-3xl sm:text-5xl md:text-6xl tracking-wide bg-gradient-to-r from-[#D4AF37] via-[#F5F2E8] to-[#F4A0A0] bg-clip-text text-transparent">
+                  PRAGYA ✦
+                </h2>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
-        {/* Stage 3: WhatsApp Audio Player Banner & Signature */}
-        <AnimatePresence>
-          {stage >= 3 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 1.8, ease: 'easeOut' }}
-              className="space-y-6 pt-4"
-            >
-              {/* WhatsApp Audio Playing Badge & Click-to-Play Button */}
-              <button
-                onClick={onPlayWhatsAppAudio}
-                className="inline-flex items-center gap-3 glass px-6 py-2.5 rounded-full border-2 border-warmGold/40 hover:border-warmGold bg-black/80 shadow-[0_0_25px_rgba(212,175,55,0.35)] hover:scale-105 transition-all duration-300 cursor-pointer"
-                title="Tap to play WhatsApp audio track"
-              >
-                <span className="text-warmGold text-lg animate-spin" style={{ animationDuration: '4s' }}>
-                  🌻
-                </span>
-                <div className="text-left">
-                  <p className="text-[11px] sm:text-xs text-warmGold font-semibold font-playfair tracking-wider flex items-center gap-2">
-                    <span>🎵 Playing WhatsApp Audio: Alfaaz (Unki Tareef)</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-warmGold/20 text-warmGold">▶ Replay</span>
+              {/* Photo + Highlighted Shayari Dual Spotlight */}
+              <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 items-center">
+                {/* Featured Portrait from `best ones` (best-3.jpeg) */}
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.7, ease: 'easeOut' }}
+                  className="lg:col-span-5 relative mx-auto w-full max-w-sm group"
+                >
+                  <div className="relative w-full h-[380px] sm:h-[460px] rounded-3xl p-2.5 bg-[rgba(26,24,24,0.6)] backdrop-blur-[16px] border border-[rgba(212,175,55,0.35)] group-hover:border-[rgba(244,160,160,0.65)] shadow-[0_16px_44px_-8px_rgba(0,0,0,0.85),0_0_30px_rgba(212,175,55,0.2)] transition-all duration-500">
+                    <div className="relative w-full h-full rounded-2xl overflow-hidden bg-[#141414]">
+                      <Image
+                        src="/images/pragya/best-3.jpeg"
+                        alt=""
+                        aria-hidden="true"
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 420px"
+                        className="object-cover blur-md opacity-30 scale-110"
+                      />
+                      <Image
+                        src="/images/pragya/best-3.jpeg"
+                        alt="Pragya — In Aankhon Ki Nazrein Utarne Lage Hain"
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 420px"
+                        className="object-contain p-1.5 transition-transform duration-700 group-hover:scale-[1.03]"
+                        priority
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#141414]/65 via-transparent to-transparent pointer-events-none" />
+                    </div>
+                  </div>
+                  <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[rgba(26,24,24,0.88)] backdrop-blur-[16px] border border-[rgba(212,175,55,0.4)] text-[11px] font-playfair tracking-[0.16em] uppercase text-[#D4AF37] whitespace-nowrap shadow-lg">
+                    Effortlessly Captivating ✨
+                  </span>
+                </motion.div>
+
+                {/* Simple, Calm Shayari Showcase Box */}
+                <div
+                  className="lg:col-span-7 relative rounded-2xl p-7 sm:p-10 md:p-12 bg-[rgba(24,20,22,0.72)] backdrop-blur-md border border-[rgba(212,175,55,0.22)] shadow-[0_16px_44px_rgba(0,0,0,0.65)] space-y-6 text-center"
+                >
+                  <p className="text-[11px] font-medium tracking-[0.22em] uppercase text-[#D4AF37]/80">
+                    Just For You
                   </p>
-                  <p className="text-[10px] text-softIvory/70 italic">
-                    &quot;Tu taan taareyan ton vi sona...&quot; (Special Song for Dhanshree)
+
+                  <blockquote className="font-inter not-italic text-xl sm:text-2xl md:text-[1.75rem] font-normal leading-[1.9] tracking-normal text-[#F5F2E8]/95">
+                    देखते न थे इन आँखों का फैला काजल,
+                    <br />
+                    अब ज़ुल्फ़ें सँवारने लगे हैं,
+                    <br />
+                    और जब से देखा है इन आँखों ने तुम्हें,
+                    <br />
+                    तब से हम इन आँखों की नज़रें उतारने लगे हैं।
+                  </blockquote>
+
+                  <p className="font-cormorant text-base sm:text-lg text-[#F5F2E8]/75 italic max-w-xl mx-auto leading-relaxed pt-4 border-t border-[rgba(212,175,55,0.16)]">
+                    &quot;Funny how someone who never cared for details suddenly starts noticing everything — and wishing every quiet blessing around you.&quot;
                   </p>
                 </div>
-              </button>
-
-              {/* Hindi Poetry */}
-              <div className="max-w-xl mx-auto pt-2">
-                <p className="font-caveat text-2xl sm:text-3xl md:text-4xl text-rose-300 font-semibold leading-relaxed">
-                  &quot;उनकी तारीफ में कहें क्या, लफ्ज़ कम पड़ जाते हैं...
-                  <br />
-                  तुम मुस्कुरा दो तो सारे जहां के फूल खिल जाते हैं।&quot; 🌻✨
-                </p>
               </div>
 
-              {/* Aditya's Signature */}
-              <div className="pt-6 sm:pt-10 space-y-3">
-                <p className="font-cormorant text-xl sm:text-2xl text-warmGold tracking-[0.15em] italic font-semibold">
-                  — Forever and always yours, Aditya ❤️
-                </p>
-                
-                <p className="font-inter text-xs text-softIvory/40 tracking-widest leading-relaxed pt-4">
-                  Dedicated with all my love to Dhanshree (My Dove 🕊️).
-                  <br />
-                  Sunflowers for the girl who brought sunshine into my life 🌻
-                </p>
+              <div className="mt-4 inline-flex items-center gap-2.5 bg-[rgba(26,24,24,0.55)] backdrop-blur-[16px] px-5 py-2.5 rounded-full border border-[rgba(212,175,55,0.2)] hover:border-[rgba(212,175,55,0.45)] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.75),0_0_24px_-2px_rgba(212,175,55,0.12)] transition-colors duration-300">
+                <span className="font-playfair text-xs sm:text-sm tracking-[0.18em] uppercase text-[#D4AF37]">
+                  🛡️ Future Cybersecurity Expert @ Google • Quietly Cheering For You ✨
+                </span>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
 
+        {/* Stage 3: Audio Player & Grounded Closing (rendered in-flow to prevent layout shift) */}
+        {stage >= 2 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: stage >= 3 ? 1 : 0 }}
+            transition={{ duration: 0.7, ease: 'easeOut' }}
+            className="space-y-6 pt-2"
+          >
+            {/* Audio Badge + 10-Bar Animated Audio Visualizer */}
+            <button
+              type="button"
+              onClick={handleAudioReplay}
+              className="inline-flex flex-col sm:flex-row items-center gap-4 px-6 py-3.5 rounded-2xl bg-[rgba(26,24,24,0.55)] backdrop-blur-[16px] border border-[rgba(212,175,55,0.2)] hover:bg-[rgba(36,31,31,0.72)] hover:backdrop-blur-[24px] hover:border-[rgba(212,175,55,0.45)] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.75),0_0_24px_-2px_rgba(212,175,55,0.18)] hover:scale-[1.03] transition-all duration-300 cursor-pointer"
+              title="Tap to replay featured track & sparkle confetti"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-[#D4AF37] text-lg">
+                  ✨
+                </span>
+
+                {/* 10-Bar Randomized Audio Visualizer */}
+                <div
+                  className="flex items-end gap-[3px] h-7 px-2.5 py-1 rounded-lg bg-[#141414]/70 border border-[rgba(212,175,55,0.2)]"
+                  aria-hidden="true"
+                >
+                  {bars.map((bar) => (
+                    <motion.span
+                      key={bar.id}
+                      animate={{
+                        height: bar.heights.map((h) => `${h}%`),
+                      }}
+                      transition={{
+                        duration: bar.duration,
+                        delay: bar.delay,
+                        repeat: Infinity,
+                        repeatType: 'mirror',
+                        ease: 'easeInOut',
+                      }}
+                      className="w-[3px] rounded-full bg-gradient-to-t from-[#B76E79] via-[#D4AF37] to-[#F4A0A0]"
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="text-center sm:text-left">
+                <p className="text-[11px] sm:text-xs text-[#D4AF37] font-semibold font-playfair tracking-wider flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <span>🎵 Playing Shayari Track: In Aankhon Ka Kajal</span>
+                  <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/35 text-[#D4AF37]">
+                    ▶ Play / Replay
+                  </span>
+                </p>
+                <p className="text-[11px] text-[#F5F2E8]/75 italic mt-0.5">
+                  Dedicated to the final shayari • Tap to play again ✨
+                </p>
+              </div>
+            </button>
+
+            {/* Grounded Closing */}
+            <div className="pt-2 sm:pt-4 space-y-2.5">
+              <p className="font-cormorant text-xl sm:text-2xl text-[#D4AF37] tracking-[0.06em] italic font-semibold">
+                No pressure, only genuine admiration — go conquer Google, Pragya 🚀
+              </p>
+
+              <p className="font-inter text-xs text-[#F5F2E8]/55 tracking-widest leading-relaxed pt-1">
+                Warm applause &amp; brightest wishes for the sharpest mind in the room ✨🛡️
+              </p>
+            </div>
+          </motion.div>
+        )}
       </div>
     </div>
   );

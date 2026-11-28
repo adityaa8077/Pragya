@@ -4,29 +4,15 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function ClientEffects() {
-  const [scrollPercent, setScrollPercent] = useState(0);
   const [cursorPos, setCursorPos] = useState({ x: -100, y: -100 });
   const [isMobile, setIsMobile] = useState(true);
   const [showIdleToast, setShowIdleToast] = useState(false);
 
-  // Scroll Progress
-  useEffect(() => {
-    const handleScroll = () => {
-      const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (totalHeight > 0) {
-        setScrollPercent((window.scrollY / totalHeight) * 100);
-      }
-    };
-    window.addEventListener('scroll', handleScroll);
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  // Custom Cursor (Desktop only)
+  // Subtle Amber Cursor (Desktop only)
   useEffect(() => {
     const checkMobile = () => {
       setIsMobile(
-        /Mobi|Android|iPhone|iPad|Macintosh/i.test(navigator.userAgent) ||
+        /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ||
         ('ontouchstart' in window) ||
         (navigator.maxTouchPoints > 0)
       );
@@ -42,15 +28,15 @@ export default function ClientEffects() {
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, [isMobile]);
 
-  // Idle Toast
+  // Idle Toast after 5 minutes of inactivity
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let timer: ReturnType<typeof setTimeout>;
     const resetTimer = () => {
       setShowIdleToast(false);
       clearTimeout(timer);
       timer = setTimeout(() => {
         setShowIdleToast(true);
-      }, 5 * 60 * 1000); // 5 minutes
+      }, 5 * 60 * 1000);
     };
 
     const events = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'];
@@ -73,27 +59,20 @@ export default function ClientEffects() {
     }
   }, [showIdleToast]);
 
-  // Console Easter Egg
+  // DevTools Easter Egg for Pragya
   useEffect(() => {
     console.log(
-      "%cDhanshree (My Dove 🕊️), every line of code, every pixel, and every word here was written with all my love for you. — Aditya ❤️",
-      "color: #D4AF37; font-size: 16px; font-weight: bold; font-family: 'Playfair Display', serif; text-shadow: 0 0 5px rgba(212,175,55,0.4);"
+      "%cPragya ✦ — Future Cybersecurity Expert @ Google 🛡️\nEvery pixel here was crafted for your brilliance, your late-night focus, and that unmistakable smile. (Not-so-subtle hint: I really like you, Pragya.) — Aditya",
+      "color: #D4AF37; font-size: 15px; font-weight: bold; font-family: 'Playfair Display', serif; text-shadow: 0 0 6px rgba(212,175,55,0.4);"
     );
   }, []);
 
   return (
     <>
-      {/* Scroll Progress Indicator (Hairline top) */}
-      <div
-        className="fixed top-0 left-0 h-[2px] bg-warmGold z-[60] transition-all duration-100 ease-out origin-left"
-        style={{ width: `${scrollPercent}%` }}
-        aria-hidden="true"
-      />
-
-      {/* Custom Cursor (Soft small circle) */}
+      {/* Subtle Amber Glow Cursor (Desktop) */}
       {!isMobile && (
         <motion.div
-          className="fixed w-4 h-4 rounded-full border border-warmGold/40 bg-warmGold/5 pointer-events-none z-[100] -translate-x-1/2 -translate-y-1/2"
+          className="fixed w-7 h-7 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/10 pointer-events-none z-[150] -translate-x-1/2 -translate-y-1/2 flex items-center justify-center shadow-[0_0_14px_rgba(212,175,55,0.32)]"
           animate={{
             x: cursorPos.x,
             y: cursorPos.y,
@@ -101,11 +80,15 @@ export default function ClientEffects() {
           transition={{
             type: 'spring',
             damping: 30,
-            stiffness: 300,
-            mass: 0.5,
+            stiffness: 320,
+            mass: 0.45,
           }}
           aria-hidden="true"
-        />
+        >
+          <span className="text-[11px] text-[#D4AF37] leading-none drop-shadow-[0_0_6px_rgba(212,175,55,0.75)]">
+            ✦
+          </span>
+        </motion.div>
       )}
 
       {/* Idle Toast */}
@@ -116,9 +99,9 @@ export default function ClientEffects() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.6, ease: 'easeOut' }}
-            className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[55] glass px-6 py-3 rounded-full border border-warmGold/30 text-softIvory/80 text-sm italic font-cormorant tracking-wide shadow-lg text-center"
+            className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[55] bg-[rgba(26,24,24,0.55)] backdrop-blur-[16px] border border-[rgba(212,175,55,0.2)] hover:border-[rgba(212,175,55,0.45)] px-6 py-3 rounded-full text-[#F5F2E8]/85 text-sm italic font-cormorant tracking-wide shadow-[0_12px_32px_rgba(0,0,0,0.65)] text-center transition-colors"
           >
-            "Still here. Take your time."
+            &quot;Still here whenever you take a break from securing the cloud.&quot;
           </motion.div>
         )}
       </AnimatePresence>

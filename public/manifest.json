@@ -1,0 +1,18 @@
+{
+  "name": "For Pragya ✦ | Future Cybersecurity Expert @ Google",
+  "short_name": "Pragya ✦",
+  "description": "A Nocturne & Amber tribute celebrating Pragya's mission to become a Cybersecurity Expert at Google — crafted with quiet admiration and a not-so-subtle hint.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#141414",
+  "theme_color": "#141414",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

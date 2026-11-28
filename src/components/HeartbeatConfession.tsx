@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
+import confetti from 'canvas-confetti';
 
 interface HeartbeatConfessionProps {
   isOpen: boolean;
@@ -10,247 +11,120 @@ interface HeartbeatConfessionProps {
   onFullLetterChange?: (isFullLetter: boolean) => void;
 }
 
-const narrativePhases = [
+const hintLines = [
   {
-    phaseId: 'intro',
-    lines: [
-      "Sometimes I find myself lost in thoughts of you, Dhanshree...",
-      "composing a thousand unwritten love letters in my mind.",
-    ],
-    delay: 3600,
+    id: 'mind',
+    text: "First off, watching how seriously you chase becoming a Cybersecurity Expert at Google — the late-night focus, the sharp instincts, the calm confidence — is honestly admirable.",
   },
   {
-    phaseId: 'emotions',
-    lines: [
-      "There are so many emotions I have carried in my heart for you — deep, heavy, and beautiful all at once.",
-      "Sometimes I wondered if I had the courage to say these words out loud...",
-      "or if words could ever capture how much you mean to me.",
-      "But tonight, my heart needs to confess everything. 🕊️",
-    ],
-    delay: 3400,
+    id: 'aura',
+    text: "Second, somehow you balance all that technical brilliance with the warmest, easiest smile and the best energy in any room.",
   },
   {
-    phaseId: 'presence',
-    lines: [
-      "I often sit back and wonder how someone as wonderful as you walked into my life...",
-      "and so effortlessly became the most cherished part of it.",
-      "You came into my world like a gentle breeze, my sweet Dove. ✨",
-    ],
-    delay: 3800,
+    id: 'hint',
+    text: "If you haven't noticed yet, I remember the little details, cheer way too hard for every milestone you hit, and always look forward to talking to you.",
   },
   {
-    phaseId: 'admiration',
-    lines: [
-      "I am in absolute awe of your kindness, your innocence, and your tender heart...",
-      "The effortless way you make everything feel safe, warm, and bright.",
-      "I don't think you even realize the sheer amount of light you bring into my life just by existing.",
-    ],
-    delay: 3400,
+    id: 'honest',
+    text: "Okay, subtle hints aside: I really enjoy having you around, and I honestly really like you, Pragya ✨",
+    isHighlight: true,
   },
-  {
-    phaseId: 'smile',
-    lines: [
-      "And your smile, Dhanshree… your smile is my favorite miracle in this entire world.",
-      "One glimpse of it makes even my hardest days feel instantly peaceful.",
-      "Out of all the billions of souls in this universe, falling for you was the easiest, truest thing I have ever done. ✨",
-    ],
-    delay: 3200,
-  },
-  {
-    phaseId: 'choosing',
-    lines: [
-      "If I were given a hundred lifetimes and had to choose all over again...",
-      "I would choose you, Dhanshree, every single time, without a second thought.",
-      "You are not just a part of my life's story — you are the whole poetry of it. ❤️",
-    ],
-    delay: 3600,
-  },
-  {
-    phaseId: 'confession',
-    lines: [
-      "I don't just want to admire you from afar, my Dove...",
-      "I want to stand beside you, hold your hand through every storm, and celebrate every dream with you.",
-      "I love you, Dhanshree. Truly, deeply, and unconditionally. 🕊️💖",
-    ],
-    delay: 3600,
-  }
 ];
 
-const montageImages = [
-  { src: "/images/shree/shree-1.jpeg", caption: "“that genuine, heart-melting smile of Dhanshree…”", objectPos: "50% 15%" },
-  { src: "/images/shree/shree-3.jpeg", caption: "“my sweet Dove, with that radiant grace…”", objectPos: "50% 15%" },
-  { src: "/images/shree/shree-5.jpeg", caption: "“the warmth that makes every single moment brighter…”", objectPos: "50% 15%" },
-  { src: "/images/shree/shree-7.jpeg", caption: "“discovering how pure and innocent your heart is…”", objectPos: "50% 15%" },
-  { src: "/images/shree/shree-11.jpeg", caption: "“simply grateful that our paths crossed in this universe…”", objectPos: "50% 15%" },
-  { src: "/images/shree/shree-16.jpeg", caption: "“forever loving and cherishing you, my Dove 🕊️✨”", objectPos: "50% 15%" },
+const carouselPhotos = [
+  {
+    src: '/images/pragya/best-1.jpeg',
+    caption: 'Calm poise, sharp instincts, and a smile that steals the spotlight.',
+  },
+  {
+    src: '/images/pragya/best-2.jpeg',
+    caption: 'Future Cybersecurity Expert at Google — making hard work look effortless.',
+  },
+  {
+    src: '/images/pragya/best-3.jpeg',
+    caption: 'One of those frames you accidentally pause on longer than intended.',
+  },
+  {
+    src: '/images/pragya/best-4.jpeg',
+    caption: 'Zero-Trust mindset in the lab, warmest energy outside of it.',
+  },
+  {
+    src: '/images/pragya/best-5.jpeg',
+    caption: 'Mountain View has no idea how bright a star is headed their way. ✨',
+  },
 ];
 
-export default function HeartbeatConfession({ isOpen, onClose, onFullLetterChange }: HeartbeatConfessionProps) {
-  const [currentPhase, setCurrentPhase] = useState(-1);
-  const [currentLine, setCurrentLine] = useState(-1);
-  const [showFullLetterMode, setShowFullLetterMode] = useState(false);
-  const [montageIndex, setMontageIndex] = useState(0);
-  const [roseShift, setRoseShift] = useState(false);
-  const [proposalAnswered, setProposalAnswered] = useState<string | null>(null);
+export default function HeartbeatConfession({
+  isOpen,
+  onClose,
+  onFullLetterChange,
+}: HeartbeatConfessionProps) {
+  const [visibleCount, setVisibleCount] = useState(0);
+  const [showFullCard, setShowFullCard] = useState(false);
+  const [carouselIndex, setCarouselIndex] = useState(0);
+  const [replySelected, setReplySelected] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      onFullLetterChange?.(showFullLetterMode);
+      onFullLetterChange?.(showFullCard);
     } else {
       onFullLetterChange?.(false);
     }
-  }, [isOpen, showFullLetterMode, onFullLetterChange]);
+  }, [isOpen, showFullCard, onFullLetterChange]);
 
-  const [hearts, setHearts] = useState<Array<{ id: number; x: number; delay: number; size: number; duration: number }>>([]);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-
-  const playHeartbeatSound = useCallback(() => {
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      
-      if (!audioCtxRef.current) {
-        audioCtxRef.current = new AudioCtx();
-      }
-      const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') {
-        ctx.resume();
-      }
-
-      const now = ctx.currentTime;
-
-      // Lub
-      const osc1 = ctx.createOscillator();
-      const gain1 = ctx.createGain();
-      osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(62, now);
-      osc1.frequency.exponentialRampToValueAtTime(32, now + 0.12);
-      gain1.gain.setValueAtTime(0.35, now);
-      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      osc1.connect(gain1);
-      gain1.connect(ctx.destination);
-      osc1.start(now);
-      osc1.stop(now + 0.12);
-
-      // Dub
-      const osc2 = ctx.createOscillator();
-      const gain2 = ctx.createGain();
-      osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(54, now + 0.16);
-      osc2.frequency.exponentialRampToValueAtTime(28, now + 0.28);
-      gain2.gain.setValueAtTime(0.28, now + 0.16);
-      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-      osc2.connect(gain2);
-      gain2.connect(ctx.destination);
-      osc2.start(now + 0.16);
-      osc2.stop(now + 0.28);
-    } catch {
-      // Audio autoplay policy fallback silently
-    }
+  const fireSubtleConfetti = useCallback(() => {
+    confetti({
+      particleCount: 55,
+      spread: 75,
+      origin: { y: 0.65 },
+      colors: ['#D4AF37', '#B76E79', '#F4A0A0', '#F5F2E8'],
+      disableForReducedMotion: true,
+    });
   }, []);
 
-  const spawnHearts = useCallback(() => {
-    const list = Array.from({ length: 30 }, (_, i) => ({
-      id: i,
-      x: Math.random() * 92 + 4,
-      delay: Math.random() * 5,
-      size: Math.random() * 18 + 12,
-      duration: Math.random() * 4 + 6,
-    }));
-    setHearts(list);
-  }, []);
-
+  // Reset & run fast progressive reveal on open
   useEffect(() => {
     if (!isOpen) {
-      setCurrentPhase(-1);
-      setCurrentLine(-1);
-      setShowFullLetterMode(false);
-      setMontageIndex(0);
-      setRoseShift(false);
-      setHearts([]);
-      setProposalAnswered(null);
+      setVisibleCount(0);
+      setShowFullCard(false);
+      setCarouselIndex(0);
+      setReplySelected(null);
       return;
     }
 
-    const t = setTimeout(() => {
-      setCurrentPhase(0);
-      setCurrentLine(0);
-      playHeartbeatSound();
-    }, 1800);
+    setVisibleCount(1);
+    const timers: ReturnType<typeof setTimeout>[] = [
+      setTimeout(() => setVisibleCount(2), 1150),
+      setTimeout(() => setVisibleCount(3), 2350),
+      setTimeout(() => setVisibleCount(4), 3600),
+      setTimeout(() => setShowFullCard(true), 5200),
+    ];
 
-    return () => clearTimeout(t);
-  }, [isOpen, playHeartbeatSound]);
+    return () => timers.forEach(clearTimeout);
+  }, [isOpen]);
 
+  // Carousel auto-cycle
   useEffect(() => {
-    if (currentPhase < 0 || currentLine < 0 || showFullLetterMode) return;
+    if (!showFullCard) return;
+    const timer = setInterval(() => {
+      setCarouselIndex((prev) => (prev + 1) % carouselPhotos.length);
+    }, 4200);
+    return () => clearInterval(timer);
+  }, [showFullCard]);
 
-    const phase = narrativePhases[currentPhase];
-    if (!phase) return;
-
-    playHeartbeatSound();
-
-    if (currentLine >= phase.lines.length) {
-      const nextPhase = currentPhase + 1;
-
-      if (nextPhase >= narrativePhases.length) {
-        const finishTimer = setTimeout(() => {
-          setRoseShift(true);
-          setShowFullLetterMode(true);
-          spawnHearts();
-        }, 2200);
-        return () => clearTimeout(finishTimer);
-      }
-
-      const phaseTimer = setTimeout(() => {
-        setCurrentPhase(nextPhase);
-        setCurrentLine(0);
-
-        if (nextPhase >= 3) {
-          setRoseShift(true);
-        }
-        if (nextPhase >= 4) {
-          spawnHearts();
-        }
-      }, 1600);
-
-      return () => clearTimeout(phaseTimer);
-    }
-
-    const lineDelay = phase.delay;
-    const lineTimer = setTimeout(() => {
-      setCurrentLine((prev) => prev + 1);
-    }, lineDelay);
-
-    return () => clearTimeout(lineTimer);
-  }, [currentPhase, currentLine, showFullLetterMode, playHeartbeatSound, spawnHearts]);
-
+  // Escape key close
   useEffect(() => {
-    if (!showFullLetterMode) return;
-    const cycle = setInterval(() => {
-      setMontageIndex((prev) => (prev + 1) % montageImages.length);
-    }, 4500);
-    return () => clearInterval(cycle);
-  }, [showFullLetterMode]);
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
 
-  const getRevealedLines = () => {
-    const output: Array<{ text: string; id: string; isConfession: boolean }> = [];
-    for (let p = 0; p <= currentPhase && p < narrativePhases.length; p++) {
-      const limit = p === currentPhase ? currentLine : narrativePhases[p].lines.length;
-      for (let l = 0; l < limit && l < narrativePhases[p].lines.length; l++) {
-        const str = narrativePhases[p].lines[l];
-        output.push({
-          text: str,
-          id: `${p}-${l}`,
-          isConfession: str.includes("I love you, Dhanshree") || str.includes("choose you, Dhanshree"),
-        });
-      }
-    }
-    return output;
-  };
-
-  const handleProposal = (choice: string) => {
-    setProposalAnswered(choice);
-    spawnHearts();
+  const handlePlayfulReply = (choice: string) => {
+    setReplySelected(choice);
+    fireSubtleConfetti();
   };
 
   if (!isOpen) return null;
@@ -261,336 +135,300 @@ export default function HeartbeatConfession({ isOpen, onClose, onFullLetterChang
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: 1.2 }}
-        className="fixed inset-0 z-[200] overflow-y-auto overflow-x-hidden flex flex-col items-center justify-start bg-deepBlack text-softIvory select-none"
-        style={{
-          background: roseShift
-            ? 'radial-gradient(ellipse at center, #29101c 0%, #12060c 50%, #050203 100%)'
-            : '#080808',
-          transition: 'background 2.5s ease',
-        }}
+        transition={{ duration: 0.45 }}
+        className="fixed inset-0 z-[200] overflow-y-auto overflow-x-hidden flex flex-col items-center justify-start bg-[#141414] text-[#F5F2E8] select-none"
       >
-        {/* Ambient Glow */}
-        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden opacity-25">
-          <div className="absolute inset-0 bg-gradient-radial from-roseGold/20 via-transparent to-transparent blur-3xl" />
+        {/* Best Ones Atmospheric Backdrop + Nocturne & Amber Glow */}
+        <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+          <Image
+            src={showFullCard ? carouselPhotos[carouselIndex].src : '/images/pragya/best-1.jpeg'}
+            alt=""
+            aria-hidden="true"
+            fill
+            sizes="100vw"
+            className="object-cover object-[center_20%] opacity-25 blur-[3px] transition-opacity duration-700"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#141414]/80 via-[#141414]/72 to-[#141414]/92" />
+          <div className="absolute top-1/4 left-1/4 w-[520px] h-[520px] rounded-full bg-[radial-gradient(circle,rgba(212,175,55,0.08)_0%,transparent_70%)] blur-3xl" />
+          <div className="absolute bottom-1/4 right-1/4 w-[520px] h-[520px] rounded-full bg-[radial-gradient(circle,rgba(183,110,121,0.1)_0%,transparent_70%)] blur-3xl" />
         </div>
 
-        {/* Floating Heart Particles */}
-        {hearts.map((h) => (
-          <motion.div
-            key={h.id}
-            initial={{ y: '105vh', x: `${h.x}vw`, opacity: 0, scale: 0.8 }}
-            animate={{
-              y: '-15vh',
-              opacity: [0, 0.85, 0.85, 0],
-              scale: [0.8, 1.2, 0.9],
-              rotate: [0, 20, -20, 0],
-            }}
-            transition={{
-              duration: h.duration,
-              delay: h.delay,
-              repeat: Infinity,
-              ease: 'linear',
-            }}
-            className="fixed z-[201] pointer-events-none select-none text-roseGold drop-shadow-[0_0_10px_rgba(244,160,160,0.8)]"
-            style={{ fontSize: `${h.size}px` }}
-          >
-            ♥
-          </motion.div>
-        ))}
-
-        {/* Top Heartbeat Pulsing Indicator */}
-        <div className="fixed top-4 sm:top-6 left-0 right-0 z-30 flex items-center justify-center gap-2 sm:gap-3 pointer-events-none px-4">
-          <motion.div
-            animate={{
-              scale: [1, 1.5, 1.1, 1.4, 1],
-              opacity: [0.4, 1, 0.6, 0.9, 0.4],
-            }}
-            transition={{
-              duration: 1.3,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-            className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-gradient-to-r from-roseGold to-blushPink shadow-[0_0_20px_rgba(244,160,160,0.9)]"
-          />
-          <span className="font-playfair text-[10px] sm:text-[11px] tracking-[0.25em] sm:tracking-[0.3em] uppercase text-blushPink/90 truncate">
-            {showFullLetterMode ? "My Love Confession For Dhanshree (Dove)" : "Listening to My Heart's Beat"}
-          </span>
+        {/* Top Pill Header */}
+        <div className="fixed top-4 sm:top-6 left-0 right-0 z-30 flex items-center justify-center pointer-events-none px-4">
+          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[rgba(26,24,24,0.8)] backdrop-blur-[16px] border border-[rgba(212,175,55,0.28)] shadow-lg">
+            <span className="w-2 h-2 rounded-full bg-[#F4A0A0] animate-pulse" />
+            <span className="font-playfair text-[10px] sm:text-xs tracking-[0.25em] uppercase text-[#D4AF37]">
+              A Quiet Hint For Pragya 🛡️✨
+            </span>
+          </div>
         </div>
 
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
-          className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 p-2.5 sm:p-3 rounded-full glass border border-roseGold/30 text-softIvory/70 hover:text-blushPink hover:border-roseGold transition-all duration-300 cursor-pointer shadow-lg active:scale-95"
-          aria-label="Close"
+          className="fixed top-4 right-4 sm:top-6 sm:right-6 z-50 p-2.5 sm:p-3 rounded-full bg-[rgba(26,24,24,0.75)] backdrop-blur-[16px] border border-[rgba(212,175,55,0.3)] text-[#F5F2E8]/80 hover:text-[#D4AF37] hover:border-[rgba(212,175,55,0.6)] transition-all duration-300 cursor-pointer shadow-lg active:scale-95"
+          aria-label="Close Quiet Hint"
         >
-          <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
 
-        {/* PHASE 1: Real-time Cinematic Text Stream */}
-        {!showFullLetterMode && (
-          <div className="relative z-10 w-full max-w-3xl px-4 sm:px-6 py-24 sm:py-28 flex flex-col items-center justify-center min-h-screen text-center">
-            <div className="space-y-6 sm:space-y-8">
-              {getRevealedLines().map((item) => (
+        {/* PHASE 1: Fast Clean Progressive Reveal with Immediate Skip */}
+        {!showFullCard && (
+          <div className="relative z-10 w-full max-w-3xl px-4 sm:px-6 py-24 flex flex-col items-center justify-center min-h-screen text-center">
+            <div className="space-y-6 sm:space-y-7 max-w-2xl">
+              {hintLines.slice(0, visibleCount).map((line) => (
                 <motion.p
-                  key={item.id}
-                  initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  transition={{ duration: 1.1, ease: 'easeOut' }}
-                  className={`leading-relaxed transition-colors duration-500 ${
-                    item.isConfession
-                      ? 'font-playfair text-2xl sm:text-4xl md:text-5xl font-bold text-blushPink tracking-wide py-3 sm:py-4 drop-shadow-[0_0_25px_rgba(244,160,160,0.7)]'
-                      : 'font-caveat text-xl sm:text-3xl md:text-4xl text-softIvory/90 font-medium'
-                  }`}
+                  key={line.id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, ease: 'easeOut' }}
+                  className={
+                    line.isHighlight
+                      ? 'font-playfair text-xl sm:text-3xl md:text-4xl font-bold text-[#F4A0A0] leading-snug pt-2 drop-shadow-[0_0_20px_rgba(244,160,160,0.35)]'
+                      : 'font-cormorant text-xl sm:text-2xl md:text-3xl text-[#F5F2E8]/90 italic leading-relaxed'
+                  }
                 >
-                  {item.text}
+                  {line.text}
                 </motion.p>
               ))}
             </div>
 
-            {/* Skip prompt */}
             <motion.button
+              type="button"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 0.6 }}
-              whileHover={{ opacity: 1 }}
-              onClick={() => {
-                setRoseShift(true);
-                setShowFullLetterMode(true);
-                spawnHearts();
-              }}
-              className="mt-12 sm:mt-16 text-[11px] sm:text-xs font-inter tracking-[0.25em] uppercase text-softIvory/60 hover:text-blushPink cursor-pointer transition-all border border-roseGold/30 px-5 py-2.5 rounded-full glass"
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.15 }}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={() => setShowFullCard(true)}
+              className="mt-10 sm:mt-12 px-6 py-2.5 rounded-full bg-[rgba(26,24,24,0.65)] backdrop-blur-[16px] border border-[rgba(212,175,55,0.35)] hover:border-[rgba(212,175,55,0.7)] text-xs font-inter tracking-[0.2em] uppercase text-[#D4AF37] hover:text-[#F5F2E8] cursor-pointer transition-all"
             >
-              Read full confession letter →
+              Skip to the honest note →
             </motion.button>
           </div>
         )}
 
-        {/* PHASE 2: Complete Parchment Love Letter with Face-Focused Carousel */}
-        {showFullLetterMode && (
+        {/* PHASE 2: Nocturne & Amber Honest Note Card + Carousel + Admiration Portrait */}
+        {showFullCard && (
           <motion.div
-            initial={{ opacity: 0, y: 30 }}
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1.5, ease: 'easeOut' }}
-            className="relative z-10 w-full max-w-4xl px-3 sm:px-6 py-20 sm:py-24 flex flex-col items-center"
+            transition={{ duration: 0.7, ease: 'easeOut' }}
+            className="relative z-10 w-full max-w-4xl px-4 sm:px-6 py-20 sm:py-24 flex flex-col items-center space-y-10 sm:space-y-12"
           >
             {/* Header Title */}
-            <div className="text-center mb-8 sm:mb-12 space-y-2 sm:space-y-3">
-              <span className="font-playfair text-[10px] sm:text-xs tracking-[0.35em] text-blushPink uppercase block">
-                From My Soul To Yours • My Dove 🕊️
+            <div className="text-center space-y-2.5">
+              <span className="font-playfair text-[11px] sm:text-xs tracking-[0.28em] text-[#D4AF37] uppercase block">
+                With Genuine Admiration • For Pragya
               </span>
               <h2 className="font-playfair text-3xl sm:text-5xl md:text-6xl font-bold gold-gradient">
-                Dearest Dhanshree ✦
+                A Quiet Hint For Pragya 🛡️✨
               </h2>
-              <div className="w-[80px] h-[1px] bg-gradient-to-r from-transparent via-roseGold to-transparent mx-auto mt-3" />
+              <div className="w-[90px] h-[1px] bg-gradient-to-r from-transparent via-[#D4AF37] to-transparent mx-auto mt-3" />
             </div>
 
-            {/* Letter Parchment Container */}
-            <div className="w-full bg-gradient-to-b from-[#faf6ed] via-[#f7f0df] to-[#f2e7ce] text-[#33221b] p-5 sm:p-10 md:p-14 rounded-xl border-2 border-[#e5d5b7] shadow-[0_25px_70px_rgba(0,0,0,0.7)] relative overflow-hidden space-y-6 sm:space-y-8">
-              
-              <div className="absolute top-0 bottom-0 left-3 sm:left-6 md:left-8 w-[1px] bg-[#d8c3a1]/60" />
+            {/* Nocturne & Amber Glass Main Letter Card with Best Ones Background */}
+            <div className="relative overflow-hidden w-full rounded-3xl p-5 sm:p-8 md:p-11 bg-[#181616] backdrop-blur-[16px] border border-[rgba(212,175,55,0.28)] hover:border-[rgba(212,175,55,0.48)] shadow-[0_20px_55px_rgba(0,0,0,0.8),0_0_30px_rgba(212,175,55,0.14)] space-y-7 transition-all duration-500">
+              {/* Best Ones Subtle Letter Card Background */}
+              <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                <Image
+                  src="/images/pragya/best-3.jpeg"
+                  alt=""
+                  aria-hidden="true"
+                  fill
+                  sizes="(max-width: 768px) 100vw, 896px"
+                  className="object-cover object-[center_20%] opacity-20 blur-[1px]"
+                />
+                <div className="absolute inset-0 bg-[rgba(18,16,16,0.78)]" />
+              </div>
 
-              {/* Photo Showcase Carousel with Full Photo Focus */}
-              <div className="ml-2 sm:ml-6 md:ml-8 mb-6 sm:mb-8">
-                <div className="relative w-full h-[320px] sm:h-[420px] md:h-[480px] rounded-xl overflow-hidden border border-[#d8c3a1] shadow-md bg-black/60 p-2">
+              {/* Full Photo Carousel (Best Ones 1..5) */}
+              <div className="relative z-10 space-y-3">
+                <div className="relative w-full h-[340px] sm:h-[440px] md:h-[500px] rounded-2xl overflow-hidden bg-[#141414] border border-[rgba(212,175,55,0.25)]">
                   <AnimatePresence mode="wait">
                     <motion.div
-                      key={montageIndex}
-                      initial={{ opacity: 0, scale: 0.97 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 1.02 }}
-                      transition={{ duration: 0.8 }}
+                      key={carouselIndex}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.45 }}
                       className="relative w-full h-full"
                     >
                       <Image
-                        src={montageImages[montageIndex].src}
-                        alt="Dhanshree"
+                        src={carouselPhotos[carouselIndex].src}
+                        alt=""
+                        aria-hidden="true"
                         fill
-                        sizes="(max-width: 768px) 100vw, 700px"
-                        className="object-cover blur-sm opacity-25 scale-105"
+                        sizes="(max-width: 768px) 100vw, 760px"
+                        className="object-cover blur-md opacity-30 scale-110"
                       />
                       <Image
-                        src={montageImages[montageIndex].src}
-                        alt="Dhanshree"
+                        src={carouselPhotos[carouselIndex].src}
+                        alt={`Pragya portrait ${carouselIndex + 1}`}
                         fill
-                        sizes="(max-width: 768px) 100vw, 700px"
-                        className="object-contain"
+                        sizes="(max-width: 768px) 100vw, 760px"
+                        className="object-contain p-1.5"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none" />
-                      <div className="absolute bottom-3 sm:bottom-4 left-3 sm:left-6 right-3 sm:right-6 text-center">
-                        <p className="font-cormorant text-base sm:text-xl md:text-2xl text-softIvory italic drop-shadow-md px-2">
-                          {montageImages[montageIndex].caption}
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#141414]/85 via-transparent to-transparent pointer-events-none" />
+                      <div className="absolute bottom-4 inset-x-4 sm:inset-x-6 text-center">
+                        <p className="inline-block px-4 py-1.5 rounded-full bg-[rgba(26,24,24,0.75)] backdrop-blur-md border border-[rgba(212,175,55,0.25)] font-cormorant text-sm sm:text-lg text-[#F5F2E8] italic">
+                          &quot;{carouselPhotos[carouselIndex].caption}&quot;
                         </p>
                       </div>
                     </motion.div>
                   </AnimatePresence>
-                </div>
-              </div>
 
-              {/* The Love Letter in Beautiful Typography */}
-              <div className="space-y-4 sm:space-y-6 font-cormorant text-lg sm:text-xl md:text-2xl leading-relaxed text-[#3d2a21] ml-2 sm:ml-6 md:ml-8">
-                <p className="font-playfair text-xl sm:text-2xl md:text-3xl font-bold text-[#6a1b29] italic">
-                  To my sweet Dove, Dhanshree,
-                </p>
-
-                <p>
-                  I often find myself lost in thoughts of you, composing a thousand unsaid words in my mind. There are so many emotions I have carried in my heart lately — heavy and beautiful all at once. Sometimes I wondered if I could ever weave them into the right words, or if I had the courage to say them out loud. But my heart cannot hold this back anymore.
-                </p>
-
-                <p>
-                  I often sit back and wonder how someone like you walked into my world and so effortlessly became the most precious part of it. You came into my life like a gentle breeze on a suffocating day, Dhanshree. Your presence has this rare, magical way of making everything feel calmer, brighter, and exactly where it belongs.
-                </p>
-
-                <p className="font-semibold text-[#8b3a4a] italic border-l-2 border-[#b76e79] pl-3 sm:pl-4 py-0.5">
-                  I am in absolute awe of your kindness, your warmth, and the effortless way you make everyone around you feel valued and safe. I don&apos;t think you even realize the sheer amount of light you bring into any room just by existing.
-                </p>
-
-                <p>
-                  And your smile… Dhanshree, that smile is honestly my favorite miracle in this world. I don&apos;t know how you do it, but one glimpse of it makes even my hardest days feel instantly lighter. I am so profoundly grateful that out of all the billions of paths in this universe, ours crossed, and I was given the privilege of knowing your beautiful soul.
-                </p>
-
-                <div className="py-4 my-2 text-center border-y border-[#d8c3a1]/60 space-y-2">
-                  <p className="font-playfair text-xl sm:text-2xl md:text-3xl font-bold text-[#8b3a4a] tracking-wide">
-                    &quot;If I were given a hundred lifetimes and had to choose all over again...
-                    I would choose you, Dhanshree, every single time.&quot; ❤️
-                  </p>
-                  <p className="font-caveat text-xl sm:text-2xl text-[#6a1b29]">
-                    सजदे किए हैं लाखों, दुआओं में मांगा है तुझे... तू ही मेरी मंजिल, तू ही मेरा सुकून।
-                  </p>
-                </div>
-
-                <p>
-                  I may not always say these things every single day, but please know that you mean more to me than language could ever explain. I want to celebrate every happiness of yours, wipe away every worry, and remind you every single day of how extraordinary you are.
-                </p>
-
-                <p className="font-medium text-[#6a1b29]">
-                  And if you ever have a difficult day, or if you ever feel alone, close your eyes and remember this: somewhere out here is someone who loves you with every beat of his heart. Someone who thanks the stars every single night, just because Dhanshree exists. ✨🕊️
-                </p>
-              </div>
-
-              {/* Signature Block */}
-              <div className="border-t border-[#d8c3a1] pt-6 sm:pt-8 mt-6 sm:mt-10 text-center space-y-2 ml-2 sm:ml-6 md:ml-8">
-                <p className="font-cormorant text-base sm:text-lg text-[#6d5547] italic">
-                  With all my heart, today and forever,
-                </p>
-                <p className="font-caveat text-3xl sm:text-4xl md:text-5xl font-bold text-[#8b3a4a]">
-                  — Aditya ❤️ (Always Yours, to My Dove)
-                </p>
-              </div>
-            </div>
-
-            {/* Interactive Proposal / Love Declaration Box */}
-            <div className="w-full mt-10 sm:mt-14 max-w-2xl mx-auto glass p-6 sm:p-10 rounded-2xl border-2 border-roseGold/60 text-center shadow-[0_15px_50px_rgba(183,110,121,0.35)] relative overflow-hidden bg-gradient-to-b from-[#1f0e16] to-[#0c0508]">
-              <span className="text-3xl sm:text-4xl inline-block mb-3 animate-bounce">🕊️💍✨</span>
-              
-              <h3 className="font-playfair text-2xl sm:text-4xl font-bold text-blushPink mb-3">
-                Dhanshree, Will You Be Mine Forever?
-              </h3>
-              
-              <p className="font-cormorant text-base sm:text-xl text-softIvory/90 italic max-w-lg mx-auto mb-6">
-                &quot;To love you, to protect your smile, and to walk hand in hand through every season of life.&quot;
-              </p>
-
-              {!proposalAnswered ? (
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-                  <motion.button
-                    whileHover={{ scale: 1.06 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => handleProposal("Yes, Forever & Always! 💖")}
-                    className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-gradient-to-r from-roseGold to-deepRose text-white font-inter font-semibold tracking-wider text-sm shadow-lg hover:shadow-[0_0_25px_rgba(244,160,160,0.6)] cursor-pointer transition-all"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCarouselIndex(
+                        (prev) => (prev - 1 + carouselPhotos.length) % carouselPhotos.length
+                      )
+                    }
+                    aria-label="Previous photo"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[rgba(26,24,24,0.75)] border border-[rgba(212,175,55,0.35)] hover:border-[#D4AF37] text-[#F5F2E8] hover:text-[#D4AF37] flex items-center justify-center cursor-pointer transition-colors"
                   >
-                    Yes, Forever & Always! 💖
-                  </motion.button>
-
-                  <motion.button
-                    whileHover={{ scale: 1.06 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => handleProposal("A Million Times Yes! 🕊️✨")}
-                    className="w-full sm:w-auto px-8 py-3.5 rounded-full border-2 border-warmGold bg-warmGold/20 text-warmGold font-inter font-semibold tracking-wider text-sm shadow-lg hover:bg-warmGold hover:text-deepBlack cursor-pointer transition-all"
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCarouselIndex((prev) => (prev + 1) % carouselPhotos.length)
+                    }
+                    aria-label="Next photo"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[rgba(26,24,24,0.75)] border border-[rgba(212,175,55,0.35)] hover:border-[#D4AF37] text-[#F5F2E8] hover:text-[#D4AF37] flex items-center justify-center cursor-pointer transition-colors"
                   >
-                    A Million Times Yes! 🕊️✨
-                  </motion.button>
+                    ›
+                  </button>
                 </div>
-              ) : (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="p-6 rounded-xl border border-warmGold/40 bg-warmGold/10 space-y-3"
-                >
-                  <p className="font-playfair text-xl sm:text-2xl text-warmGold font-bold">
-                    {proposalAnswered}
+
+                {/* Carousel Indicators */}
+                <div className="flex items-center justify-center gap-2">
+                  {carouselPhotos.map((photo, idx) => (
+                    <button
+                      type="button"
+                      key={photo.src}
+                      onClick={() => setCarouselIndex(idx)}
+                      aria-label={`View photo ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                        idx === carouselIndex
+                          ? 'w-7 bg-[#D4AF37]'
+                          : 'w-2 bg-[#F5F2E8]/25 hover:bg-[#D4AF37]/60'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              {/* 4 Short Warm Lines */}
+              <div className="relative z-10 space-y-4 font-inter text-sm sm:text-base md:text-lg text-[#F5F2E8]/90 leading-relaxed max-w-3xl mx-auto">
+                <p>
+                  I genuinely admire your drive toward becoming a Cybersecurity Expert at Google — the way you dig into Cloud Security, threat models, and late-night research without losing your warmth is rare.
+                </p>
+                <p>
+                  And honestly? Beyond all the ambition, you make conversations effortless and turn ordinary days noticeably brighter just by showing up with that smile.
+                </p>
+                <div className="my-4 p-5 rounded-2xl bg-[rgba(183,110,121,0.12)] border border-[rgba(244,160,160,0.35)] text-center">
+                  <p className="font-playfair text-lg sm:text-2xl text-[#F4A0A0] italic font-semibold leading-snug">
+                    &quot;Okay, subtle hints aside: I really enjoy having you around, and I honestly really like you, Pragya ✨&quot;
                   </p>
-                  <p className="font-cormorant text-lg sm:text-2xl text-softIvory italic">
-                    &quot;You just made Aditya the happiest person in the entire universe! 
-                    I promise to cherish your smile, protect your gentle heart, and love you unconditionally, my Dove. ❤️🕊️&quot;
-                  </p>
-                  <div className="pt-2 text-2xl select-none">
-                    🎉 💖 🕊️ 🌸 ✨
+                </div>
+                <p className="text-center font-cormorant text-lg sm:text-xl text-[#D4AF37] italic">
+                  Zero pressure, zero expectations — just an honest guy cheering hard for you on your way to Mountain View.
+                </p>
+              </div>
+
+              {/* Low-Pressure Playful Response Buttons */}
+              <div className="relative z-10 pt-4 border-t border-[rgba(212,175,55,0.18)] text-center space-y-4">
+                <p className="font-playfair text-xs tracking-[0.2em] uppercase text-[#F5F2E8]/65">
+                  Your move, Future Googler
+                </p>
+
+                {!replySelected ? (
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => handlePlayfulReply('Haha, alright that made me smile 😊')}
+                      className="w-full sm:w-auto px-6 py-3 rounded-full bg-[rgba(212,175,55,0.14)] border border-[rgba(212,175,55,0.45)] hover:bg-[#D4AF37] hover:text-[#141414] text-[#D4AF37] font-inter font-medium text-sm transition-all cursor-pointer"
+                    >
+                      Haha, alright that made me smile 😊
+                    </motion.button>
+
+                    <motion.button
+                      type="button"
+                      whileHover={{ scale: 1.03 }}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => handlePlayfulReply("Google first, then let's grab coffee ☕")}
+                      className="w-full sm:w-auto px-6 py-3 rounded-full bg-gradient-to-r from-[#B76E79] to-[#D4AF37] text-[#141414] font-inter font-semibold text-sm shadow-[0_0_24px_rgba(212,175,55,0.3)] hover:shadow-[0_0_32px_rgba(244,160,160,0.45)] transition-all cursor-pointer"
+                    >
+                      Google first, then let&apos;s grab coffee ☕
+                    </motion.button>
                   </div>
-                </motion.div>
-              )}
+                ) : (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.94 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="max-w-xl mx-auto p-5 rounded-2xl bg-[rgba(212,175,55,0.1)] border border-[rgba(212,175,55,0.38)] space-y-2"
+                  >
+                    <p className="font-playfair text-lg sm:text-xl text-[#D4AF37] font-bold">
+                      {replySelected}
+                    </p>
+                    <p className="font-cormorant text-base sm:text-lg text-[#F5F2E8]/90 italic">
+                      {replySelected.includes('coffee')
+                        ? "Deal! Go crush every Google Cybersecurity milestone first — coffee is officially on the roadmap. ☕🛡️✨"
+                        : "Mission accomplished then. Now go conquer Google Security (and keep that smile going) ✨"}
+                    </p>
+                  </motion.div>
+                )}
+              </div>
             </div>
 
-            {/* Couple / Us Section - "Thanks for existing" */}
-            <div className="w-full mt-12 sm:mt-16 space-y-6 sm:space-y-8">
-              <div className="text-center">
-                <span className="font-playfair text-[11px] sm:text-xs tracking-[0.3em] uppercase text-blushPink/80 block mb-1">
-                  Dhanshree & Aditya • Together in Heart
-                </span>
-                <h3 className="font-playfair text-2xl sm:text-4xl md:text-5xl font-bold gold-gradient mb-2">
-                  Thanks for Existing, My Dove ✨
-                </h3>
-                <p className="font-cormorant text-lg sm:text-2xl text-softIvory/80 italic max-w-xl mx-auto">
-                  Out of billions of paths in this universe, having you in mine is my favorite miracle.
-                </p>
-                <div className="w-[80px] h-[1px] bg-gradient-to-r from-transparent via-roseGold to-transparent mx-auto mt-4" />
-              </div>
+            {/* Bottom Admiration Portrait from Best Ones (best-5.jpeg) */}
+            <div className="w-full max-w-lg mx-auto space-y-4 text-center">
+              <span className="font-playfair text-xs tracking-[0.22em] uppercase text-[#F4A0A0]/85 block">
+                Rooting For You Every Step ✨
+              </span>
 
-              <motion.div
-                initial={{ opacity: 0, y: 25 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 1 }}
-                className="relative w-full max-w-xl mx-auto h-[480px] sm:h-[620px] md:h-[720px] rounded-2xl overflow-hidden border-2 border-roseGold/60 shadow-[0_25px_60px_rgba(183,110,121,0.4)] group bg-black/70 p-2"
-              >
-                <Image
-                  src="/images/shree/shree-12.jpeg"
-                  alt="Dhanshree & Aditya - Backdrop"
-                  fill
-                  priority
-                  sizes="(max-width: 768px) 100vw, 600px"
-                  className="object-cover blur-md opacity-25 scale-105"
-                />
-                <div className="relative w-full h-full rounded-xl overflow-hidden">
+              <div className="relative w-full h-[380px] sm:h-[460px] rounded-2xl overflow-hidden bg-[rgba(26,24,24,0.55)] backdrop-blur-[16px] border border-[rgba(212,175,55,0.3)] hover:border-[rgba(212,175,55,0.55)] p-2.5 shadow-[0_18px_48px_rgba(0,0,0,0.85)] transition-all duration-500">
+                <div className="relative w-full h-full rounded-xl overflow-hidden bg-[#141414]">
                   <Image
-                    src="/images/shree/shree-12.jpeg"
-                    alt="Dhanshree & Aditya"
+                    src="/images/pragya/best-5.jpeg"
+                    alt=""
+                    aria-hidden="true"
                     fill
-                    priority
-                    sizes="(max-width: 768px) 100vw, 600px"
-                    className="object-contain"
+                    sizes="(max-width: 768px) 100vw, 520px"
+                    className="object-cover blur-md opacity-30 scale-110"
                   />
+                  <Image
+                    src="/images/pragya/best-5.jpeg"
+                    alt="Pragya — Genuine Admiration"
+                    fill
+                    sizes="(max-width: 768px) 100vw, 520px"
+                    className="object-contain p-1"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#141414]/85 via-transparent to-transparent pointer-events-none" />
+                  <div className="absolute bottom-4 inset-x-4 text-center">
+                    <p className="font-cormorant text-lg sm:text-xl text-[#F5F2E8] italic">
+                      &quot;Brilliant mind, warm heart — easily my favorite person to cheer for.&quot;
+                    </p>
+                  </div>
                 </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-deepBlack/90 via-deepBlack/20 to-transparent pointer-events-none" />
-                <div className="absolute bottom-4 sm:bottom-6 left-4 sm:left-6 right-4 sm:right-6 text-center space-y-1.5 pointer-events-none">
-                  <p className="font-caveat text-3xl sm:text-5xl text-softIvory font-bold drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)]">
-                    Us • Hum Dono ❤️
-                  </p>
-                  <p className="font-cormorant text-base sm:text-xl text-warmGold italic drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-                    &quot;You have quietly, softly, become the most beautiful chapter of my life.&quot;
-                  </p>
-                </div>
-              </motion.div>
+              </div>
             </div>
 
             {/* Exit Action Button */}
-            <div className="mt-8 sm:mt-12 text-center">
+            <div className="pt-2 text-center">
               <button
+                type="button"
                 onClick={onClose}
-                className="px-8 sm:px-12 py-3.5 sm:py-4 rounded-full bg-gradient-to-r from-roseGold to-deepRose text-softIvory font-inter font-semibold tracking-widest uppercase text-xs sm:text-sm shadow-xl hover:shadow-[0_0_30px_rgba(183,110,121,0.6)] transition-all duration-300 cursor-pointer active:scale-95"
+                className="px-8 sm:px-10 py-3.5 rounded-full bg-[rgba(26,24,24,0.8)] border border-[rgba(212,175,55,0.45)] hover:bg-[#D4AF37] hover:text-[#141414] text-[#D4AF37] font-inter font-semibold tracking-widest uppercase text-xs sm:text-sm shadow-lg transition-all duration-300 cursor-pointer active:scale-95"
               >
-                Keep This in My Heart ✨🕊️
+                Back to the Journey ✨
               </button>
             </div>
           </motion.div>

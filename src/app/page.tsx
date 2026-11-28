@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import NetflixNavbar from '@/components/NetflixNavbar';
 import HeroSection from '@/components/HeroSection';
 import TheQuietGrind from '@/components/TheQuietGrind';
@@ -10,8 +11,9 @@ import HeartBehindBrilliance from '@/components/HeartBehindBrilliance';
 import FinaleSection from '@/components/FinaleSection';
 import ParticleBackground from '@/components/ParticleBackground';
 
-// Keepsake & Journey components
+// Tribute & Chapter components for Pragya
 import ClientEffects from '@/components/ClientEffects';
+import LoadingScreen from '@/components/LoadingScreen';
 import WelcomeOverlay from '@/components/WelcomeOverlay';
 import BackgroundMusic, { TrackName } from '@/components/BackgroundMusic';
 import FallingPetals from '@/components/FallingPetals';
@@ -29,18 +31,31 @@ import BeforeYouLeave from '@/components/BeforeYouLeave';
 import FinalScene from '@/components/FinalScene';
 
 export default function Home() {
+  const [showLoading, setShowLoading] = useState(true);
   const [started, setStarted] = useState(false);
   const [confessionOpen, setConfessionOpen] = useState(false);
   const [sectionTrack, setSectionTrack] = useState<TrackName>('sitare');
+  const [playNonce, setPlayNonce] = useState(0);
+  const [scrollProgress, setScrollProgress] = useState(0);
 
-  // Track scroll position to determine ambient soundtrack:
-  // 1. "Sitaare" plays initially (Hero, Journey, Quiet Grind)
-  // 2. "Khat" starts playing when reaching "Things About You That I Love"
-  // 3. "Alfaaz (Unki Tareef)" starts playing at "Through My Eyes" (Memory Garden)
-  // 4. "Dilruba Dilnasheen" starts playing at "Story of Us"
-  // 5. "Sajde" starts playing at "Open When Letters" and beyond
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowLoading(false);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Track scroll position for the Nocturne & Amber progress bar and Pragya's chapter soundtrack
   useEffect(() => {
     const handleScroll = () => {
+      const totalScrollable = document.documentElement.scrollHeight - window.innerHeight;
+      if (totalScrollable > 0) {
+        const currentProgress = Math.min(100, Math.max(0, (window.scrollY / totalScrollable) * 100));
+        setScrollProgress(currentProgress);
+      } else {
+        setScrollProgress(0);
+      }
+
       const thingsElem = document.getElementById('things-never-change');
       const memoryElem = document.getElementById('memory-garden');
       const storyElem = document.getElementById('story-of-us');
@@ -56,13 +71,13 @@ export default function Home() {
       const thingsTop = thingsElem ? thingsElem.getBoundingClientRect().top : Infinity;
 
       if (finalSceneTop <= triggerPoint) {
-        setSectionTrack('alfaaz'); // WhatsApp Audio at the end!
+        setSectionTrack('shayari-song');
       } else if (lettersTop <= triggerPoint) {
-        setSectionTrack('sajde');
+        setSectionTrack('dagabaaz-re');
       } else if (storyTop <= triggerPoint) {
-        setSectionTrack('dilruba');
+        setSectionTrack('hasi-female');
       } else if (memoryTop <= triggerPoint) {
-        setSectionTrack('alfaaz');
+        setSectionTrack('ambarsariya');
       } else if (thingsTop <= triggerPoint) {
         setSectionTrack('khat');
       } else {
@@ -76,21 +91,32 @@ export default function Home() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Compute active track:
-  // - In confession experience: play "arz-kiya-hai"
-  // - Otherwise: play ambient section track
+  // Compute active track: modal experience uses the featured note track; otherwise follow section scroll
   const currentTrack: TrackName = confessionOpen ? 'arz-kiya-hai' : sectionTrack;
 
   return (
     <>
-      {/* Visual micro-details: dynamic custom cursor, scroll indicator bar, DevTools logs */}
+      {/* Visual micro-details: subtle amber cursor, scroll progress, DevTools note */}
       <ClientEffects />
 
-      {/* Intro Overlay & Music Loader */}
+      {/* Nocturne & Amber Top Scroll Progress Bar */}
+      <div
+        className="fixed top-0 left-0 right-0 h-[3px] z-[70] pointer-events-none bg-transparent"
+        aria-hidden="true"
+      >
+        <div
+          className="h-full bg-gradient-to-r from-[#D4AF37] via-[#B76E79] to-[#F4A0A0] shadow-[0_0_12px_rgba(212,175,55,0.65)] transition-[width] duration-150 ease-out"
+          style={{ width: `${scrollProgress}%` }}
+        />
+      </div>
+
+      {/* Intro Overlay & Soundtrack Controller */}
+      <LoadingScreen loading={showLoading} />
       <WelcomeOverlay onEnter={() => setStarted(true)} />
       <BackgroundMusic
         playMusic={started}
         currentTrack={currentTrack}
+        playTrigger={playNonce}
         onTrackChange={(t) => setSectionTrack(t)}
       />
       <FallingPetals active={started} />
@@ -98,10 +124,16 @@ export default function Home() {
       {/* Header bar */}
       <NetflixNavbar />
 
-      <main className="relative min-h-screen">
+      {/* Smooth Framer Motion Page Fade-In */}
+      <motion.main
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.9, ease: 'easeOut' }}
+        className="relative min-h-screen bg-[#141414]"
+      >
         <ParticleBackground />
 
-        {/* Story & Keepsake Sections */}
+        {/* Pragya's Story, Craft & Quiet Admiration Sections */}
         <HeroSection />
         <TodayReminder />
         <JourneySection />
@@ -119,12 +151,15 @@ export default function Home() {
         <BeforeYouLeave />
         <FinaleSection />
         <FinalScene
-          onInViewChange={() => { }}
-          onPlayWhatsAppAudio={() => setSectionTrack('alfaaz')}
+          onInViewChange={() => {}}
+          onPlayWhatsAppAudio={() => {
+            setSectionTrack('shayari-song');
+            setPlayNonce((prev) => prev + 1);
+          }}
         />
-      </main>
+      </motion.main>
 
-      {/* Heartbeat Confession Experience Overlay */}
+      {/* Quiet Note & Subtle Hint Modal triggered from OpenWhenLetters */}
       <HeartbeatConfession
         isOpen={confessionOpen}
         onClose={() => setConfessionOpen(false)}
